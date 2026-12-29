@@ -1,0 +1,10 @@
+{
+  "name": "M77 AI Studio 财务管理",
+  "short_name": "M77财务",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#111827"
+}

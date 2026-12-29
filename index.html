@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="M77财务"><link rel="manifest" href="manifest.webmanifest"><title>M77 AI Studio 财务管理</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#6b7280;--line:#e7eaf0;--accent:#6558d3;--green:#16845b;--red:#c44545}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:78px}
+header{background:#111827;color:white;padding:20px 18px 17px;position:sticky;top:0;z-index:5}header strong{font-size:19px}header small{display:block;color:#cbd5e1;margin-top:4px}
+main{max-width:760px;margin:auto;padding:16px}.tabs{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 2px calc(8px + env(safe-area-inset-bottom));z-index:10}
+.tabs button{border:0;background:none;color:var(--muted);font-size:11px;padding:5px 4px}.tabs button.active{color:var(--accent);font-weight:700}
+.panel{display:none}.panel.active{display:block}.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card,.box{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}.card span{color:var(--muted);font-size:12px}.card b{display:block;font-size:21px;margin-top:7px}.green{color:var(--green)}.red{color:var(--red)}
+h2{font-size:18px;margin:8px 0 14px}.muted{color:var(--muted);font-size:12px}.row{display:flex;gap:9px;align-items:center;justify-content:space-between}.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:white;font-weight:650}.btn.secondary{background:#ecebfa;color:#4e43b8}.btn.danger{background:#fae8e8;color:#a52f2f}.btn.small{padding:8px 10px;font-size:12px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d9deea;border-radius:9px;background:white;font:inherit;margin:5px 0 12px;color:var(--ink)}label{font-size:13px;font-weight:600}form .btn{width:100%}
+.item{border-bottom:1px solid var(--line);padding:11px 0}.item:last-child{border:0}.item b{display:block}.item small{color:var(--muted)}.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.notice{background:#f0efff;border-radius:12px;padding:12px;color:#4e43b8;font-size:13px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted)}
+</style></head>
+<body>
+<header><strong>M77 AI Studio</strong><small>财务与订单管理 · 手机版 · MYR 马币</small></header>
+<main>
+<section id="home" class="panel active">
+<h2>财务总览</h2><div class="cards">
+<div class="card"><span>累计收入</span><b class="green" id="income">RM 0.00</b></div>
+<div class="card"><span>累计支出</span><b class="red" id="expense">RM 0.00</b></div>
+<div class="card"><span>净结余</span><b id="profit">RM 0.00</b></div>
+<div class="card"><span>客户未收款</span><b id="due">RM 0.00</b></div>
+</div><div class="card"><div class="row"><b>订单概况</b><span class="muted" id="orderCount">0 笔订单</span></div><p id="orderSummary" class="muted">尚未添加订单</p></div>
+<div class="notice">默认货币：马币 MYR（RM）。数据自动保存在当前浏览器；请定期备份 JSON。清除浏览器资料或更换设备可能导致数据丢失。</div>
+</section>
+<section id="orders" class="panel">
+<div class="row"><h2>客户订单</h2><button class="btn small" onclick="showForm('orderForm')">＋ 新增订单</button></div>
+<div id="orderList" class="box"></div>
+<form id="orderForm" class="box" style="display:none" onsubmit="saveOrder(event)">
+<h2>新增客户订单</h2><label>客户名称</label><input id="oCustomer" required placeholder="商家名称">
+<label>订单日期</label><input id="oDate" type="date" required>
+<label>套餐</label><select id="oPackage"><option>Starter RM99</option><option>Business RM199</option><option>Premium RM399</option><option>Monthly RM299</option><option>其他</option></select>
+<label>订单总额（RM）</label><input id="oTotal" type="number" min="0" step=".01" required placeholder="99">
+<label>预计交付日期</label><input id="oDelivery" type="date">
+<label>制作状态</label><select id="oStatus"><option>待开始</option><option>制作中</option><option>待客户确认</option><option>已完成</option></select>
+<label>备注</label><textarea id="oNote" rows="2"></textarea><button class="btn">保存订单</button><button type="button" class="btn secondary" style="width:100%;margin-top:8px" onclick="hideForm('orderForm')">取消</button>
+</form>
+</section>
+<section id="customers" class="panel"><h2>客户资料</h2><input id="customerSearch" placeholder="搜索客户名称" oninput="renderCustomers()"><div id="customerList" class="box"></div><p class="muted">客户资料由订单自动整理，无需重复输入。</p></section>
+<section id="ledger" class="panel">
+<div class="row"><h2>收支记录</h2><button class="btn small" onclick="showForm('txForm')">＋ 新增记录</button></div>
+<div id="txList" class="box"></div>
+<form id="txForm" class="box" style="display:none" onsubmit="saveTx(event)">
+<h2>新增收支</h2><label>日期</label><input id="tDate" type="date" required>
+<label>类型</label><select id="tType"><option>收入</option><option>支出</option></select>
+<label>关联订单编号（可选）</label><input id="tOrder" placeholder="例如 M77-001">
+<label>类别</label><input id="tCategory" placeholder="订金 / 尾款 / 软件费等">
+<label>说明</label><input id="tDesc" placeholder="款项说明">
+<label>金额（RM）</label><input id="tAmount" type="number" min=".01" step=".01" required>
+<label>付款方式</label><select id="tMethod"><option>转账</option><option>现金</option><option>电子钱包</option><option>其他</option></select>
+<button class="btn">保存记录</button><button type="button" class="btn secondary" style="width:100%;margin-top:8px" onclick="hideForm('txForm')">取消</button>
+</form></section>
+<section id="reports" class="panel"><h2>财务报表</h2><div class="box"><label>选择月份</label><input id="reportMonth" type="month" onchange="render()"><div id="monthlyBox"></div></div><div class="box" id="reportBox"></div><button class="btn" style="width:100%" onclick="exportCSV()">导出收支 CSV</button><button class="btn secondary" style="width:100%;margin-top:9px" onclick="backup()">备份全部数据 JSON</button><label style="display:block;margin-top:18px">恢复备份（选择 JSON 文件）</label><input type="file" accept="application/json" onchange="restore(event)"><p class="muted">导出的 CSV 可用 Excel 或 Numbers 打开。JSON 备份包含订单和收支记录。</p></section>
+</main>
+<nav class="tabs"><button class="active" onclick="tab('home',this)">总览</button><button onclick="tab('orders',this)">订单</button><button onclick="tab('customers',this)">客户</button><button onclick="tab('ledger',this)">收支</button><button onclick="tab('reports',this)">报表</button></nav>
+<script>
+const KEY='m77_finance_v2';
+function loadDB(){try{let v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Array.isArray(v.orders)&&Array.isArray(v.tx))return v;let old=JSON.parse(localStorage.getItem('m77_finance_v1')||'null');if(old&&Array.isArray(old.orders)&&Array.isArray(old.tx))return old}catch(e){}return {orders:[],tx:[]}}
+let db=loadDB();
+const money=n=>'RM '+Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function tab(id,el){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));el.classList.add('active');render()}
+function showForm(id){document.getElementById(id).style.display='block';if(id==='orderForm')document.getElementById('oDate').value=today();else document.getElementById('tDate').value=today()}
+function hideForm(id){document.getElementById(id).style.display='none'}
+function saveOrder(e){e.preventDefault();const id='M77-'+String(Date.now()).slice(-6);db.orders.unshift({id,customer:oCustomer.value.trim(),date:oDate.value,pkg:oPackage.value,total:+oTotal.value,delivery:oDelivery.value,status:oStatus.value,note:oNote.value});e.target.reset();hideForm('orderForm');persist()}
+function saveTx(e){e.preventDefault();db.tx.unshift({id:'TX-'+Date.now(),date:tDate.value,type:tType.value,order:tOrder.value.trim(),category:tCategory.value.trim(),desc:tDesc.value.trim(),amount:+tAmount.value,method:tMethod.value});e.target.reset();hideForm('txForm');persist()}
+function received(id){return db.tx.filter(t=>t.type==='收入'&&t.order===id).reduce((s,t)=>s+Number(t.amount||0),0)}
+function paymentStatus(o){let r=received(o.id);return r<=0?'未付款':r+0.005>=Number(o.total)?'已付款':'部分付款'}
+function render(){
+let inc=db.tx.filter(t=>t.type==='收入').reduce((s,t)=>s+Number(t.amount||0),0),out=db.tx.filter(t=>t.type==='支出').reduce((s,t)=>s+Number(t.amount||0),0),due=db.orders.reduce((s,o)=>s+Math.max(0,Number(o.total||0)-received(o.id)),0);
+income.textContent=money(inc);expense.textContent=money(out);profit.textContent=money(inc-out);due.textContent=money(due);orderCount.textContent=db.orders.length+' 笔订单';orderSummary.textContent=db.orders.length?db.orders.filter(o=>o.status==='已完成').length+' 笔已完成 · '+db.orders.filter(o=>o.status!=='已完成').length+' 笔进行中':'尚未添加订单';
+orderList.innerHTML=db.orders.length?db.orders.map(o=>`<div class="item"><div class="row"><b>${esc(o.customer)}</b><b>${money(o.total)}</b></div><small>${esc(o.id)} · ${esc(o.pkg)} · ${esc(o.date)}</small><p class="muted">已收：${money(received(o.id))}　未收：${money(Math.max(0,o.total-received(o.id)))}</p><p><b class="${paymentStatus(o)==='已付款'?'green':paymentStatus(o)==='部分付款'?'':'red'}">付款状态：${paymentStatus(o)}</b></p><div class="row"><select aria-label="制作状态" onchange="setStatus('${esc(o.id)}',this.value)">${['待开始','制作中','待客户确认','已完成'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select><button class="btn danger small" onclick="delOrder('${esc(o.id)}')">删除</button></div></div>`).join(''):'<div class="empty">还没有订单，点击「新增订单」开始。</div>';
+txList.innerHTML=db.tx.length?db.tx.map((t,i)=>`<div class="item"><div class="row"><b>${esc(t.type)} · ${esc(t.category||'未分类')}</b><b class="${t.type==='收入'?'green':'red'}">${t.type==='收入'?'+':'−'}${money(t.amount)}</b></div><small>${esc(t.date)} · ${esc(t.desc||'')} ${t.order?'· '+esc(t.order):''}</small><div class="row"><small>${esc(t.method||'')}</small><button class="btn danger small" onclick="delTx(${i})">删除</button></div></div>`).join(''):'<div class="empty">还没有收支记录。</div>';
+renderCustomers();
+let month=(reportMonth.value||today().slice(0,7));if(!reportMonth.value)reportMonth.value=month;
+let mt=db.tx.filter(t=>(t.date||'').slice(0,7)===month),mi=mt.filter(t=>t.type==='收入').reduce((s,t)=>s+Number(t.amount||0),0),mo=mt.filter(t=>t.type==='支出').reduce((s,t)=>s+Number(t.amount||0),0);
+monthlyBox.innerHTML=`<h3>${month} 月度统计</h3><p>本月收入：<b class="green">${money(mi)}</b></p><p>本月支出：<b class="red">${money(mo)}</b></p><p>本月净结余：<b>${money(mi-mo)}</b></p><p>本月收支记录：<b>${mt.length} 笔</b></p>`;
+reportBox.innerHTML=`<p>累计收入：<b class="green">${money(inc)}</b></p><p>累计支出：<b class="red">${money(out)}</b></p><p>净结余：<b>${money(inc-out)}</b></p><p>客户未收款：<b>${money(due)}</b></p><p>订单总数：<b>${db.orders.length}</b></p><p>已完成订单：<b>${db.orders.filter(o=>o.status==='已完成').length}</b></p><p>未付款订单：<b>${db.orders.filter(o=>paymentStatus(o)==='未付款').length}</b></p><p>部分付款订单：<b>${db.orders.filter(o=>paymentStatus(o)==='部分付款').length}</b></p>`;
+}
+function renderCustomers(){let q=(document.getElementById('customerSearch')?.value||'').trim().toLowerCase(),map={};db.orders.forEach(o=>{let k=o.customer||'未命名客户';if(!map[k])map[k]={name:k,count:0,total:0,due:0,received:0};map[k].count++;map[k].total+=Number(o.total||0);map[k].received+=received(o.id);map[k].due+=Math.max(0,Number(o.total||0)-received(o.id))});let a=Object.values(map).filter(c=>c.name.toLowerCase().includes(q));customerList.innerHTML=a.length?a.map(c=>`<div class="item"><div class="row"><b>${esc(c.name)}</b><b>${money(c.total)}</b></div><small>${c.count} 笔订单</small><p class="muted">累计已收 ${money(c.received)} · 待收 ${money(c.due)}</p></div>`).join(''):'<div class="empty">暂无客户资料。新增订单后会自动建立客户汇总。</div>'}
+function setStatus(id,s){let o=db.orders.find(x=>x.id===id);if(o){o.status=s;persist()}}
+function delOrder(id){if(confirm('确定删除这笔订单？收支记录不会删除。')){db.orders=db.orders.filter(o=>o.id!==id);persist()}}
+function delTx(i){if(confirm('确定删除这笔收支记录？')){db.tx.splice(i,1);persist()}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function download(name,content,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function exportCSV(){let rows=[['日期','类型','订单编号','类别','说明','金额MYR','付款方式'],...db.tx.map(t=>[t.date,t.type,t.order,t.category,t.desc,t.amount,t.method])];download('M77_收支记录_MYR.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv;charset=utf-8')}
+function backup(){download('M77_财务备份_MYR.json',JSON.stringify({currency:'MYR',...db},null,2),'application/json')}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.orders)||!Array.isArray(x.tx))throw Error();if(confirm('恢复备份会覆盖当前数据，确定继续？')){db={orders:x.orders,tx:x.tx};persist();alert('恢复成功')}}catch{alert('文件格式不正确')}e.target.value=''};r.readAsText(f)}
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script></body></html>
